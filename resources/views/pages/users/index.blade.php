@@ -22,10 +22,8 @@
 @section('content')
 
 @php
-    // Hanya tampilkan pengguna biasa (non-admin / bukan Super Admin)
-    $userList = ($users ?? collect())
-        ->filter(fn ($u) => $u->nrk !== '1111' )
-        ->values();
+    // Tampilkan seluruh pengguna tanpa kondisi pengecualian
+    $userList = ($users ?? collect())->values();
 
     $totalUsers = $userList->count();
 @endphp
@@ -219,7 +217,7 @@
                     $isAdmin = (bool)$u->is_admin;
                     $accessCount = $u->accesses ? $u->accesses->where('index_acs', '1')->count() : 0;
                     $roleSlug = $isAdmin ? 'admin' : 'cashier';
-                    $searchKeywords = strtolower("{$name} {$u->email} {$u->nrk} " . ($isAdmin ? 'super admin' : 'kasir'));
+                    $searchKeywords = strtolower("{$name} {$u->email} {$u->nrk} " . ($isAdmin ? 'super admin' : 'staff kasir'));
                 @endphp
 
                 <div class="mobile-user-card"
@@ -239,9 +237,9 @@
                         </div>
                         <div>
                             @if ($isAdmin)
-                                <span class="badge-role-admin" style="font-size: 0.7rem;"><i class="bi bi-shield-fill-check"></i> Admin</span>
+                                <span class="badge-role-admin" style="font-size: 0.7rem;"><i class="bi bi-shield-fill-check"></i> Super Admin</span>
                             @else
-                                <span class="badge-role-cashier" style="font-size: 0.7rem;"><i class="bi bi-person-fill"></i> Kasir</span>
+                                <span class="badge-role-cashier" style="font-size: 0.7rem;"><i class="bi bi-person-fill"></i> Staff</span>
                             @endif
                         </div>
                     </div>
@@ -307,6 +305,7 @@
                     <label for="modalFilterRole" class="form-label small fw-semibold text-dark mb-1">Peran</label>
                     <select id="modalFilterRole" class="form-select form-select-sm rounded-2">
                         <option value="">Semua Peran</option>
+                        <option value="admin">Super Admin</option>
                         <option value="cashier">Staff</option>
                     </select>
                 </div>
