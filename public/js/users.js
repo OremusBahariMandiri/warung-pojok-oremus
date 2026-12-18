@@ -223,8 +223,10 @@ if (typeof jQuery !== "undefined") {
                 const role = $("#modalFilterRole").val();
 
                 // Role filter (Column 3: Peran)
-                if (role === "cashier") {
-                    dataTable.column(3).search("Petugas Kasir", false, false);
+                if (role === "admin") {
+                    dataTable.column(3).search("Super Admin", false, false);
+                } else if (role === "cashier") {
+                    dataTable.column(3).search("Staff", false, false);
                 } else {
                     dataTable.column(3).search("");
                 }
