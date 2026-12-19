@@ -12,55 +12,46 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * Test successful login with NRK and password.
-     */
-    public function test_user_can_login_with_valid_nrk_and_password(): void
+    private const PORTAL_LOGIN = 'https://sso.test/login?app=warungpojok';
+
+    protected function setUp(): void
     {
-        $user = User::create([
-            'nrk' => 'ADM001',
-            'email' => 'admin@warjok.com',
-            'employee_name' => 'Admin Utama',
-            'password' => Hash::make('rahasia123'),
-            'is_admin' => true,
-        ]);
+        parent::setUp();
 
-        $response = $this->post(route('login.post'), [
-            'nrk' => 'ADM001',
-            'password' => 'rahasia123',
-        ]);
-
-        $response->assertRedirect(route('admin.dashboard'));
-        $this->assertAuthenticatedAs($user);
-
-        // Verify activity log recorded
-        $this->assertDatabaseHas('activity_logs', [
-            'action' => 'LOGIN',
-            'module' => 'AUTH',
-            'user_id' => $user->id,
-        ]);
+        config(['services.sso' => [
+            'portal_url' => 'https://sso.test/',
+            'app_code' => 'warungpojok',
+            'secret' => 'test-secret',
+        ]]);
     }
 
     /**
-     * Test login failure with wrong password.
+     * Local login is disabled: both GET and POST go to the SSO portal.
      */
-    public function test_user_cannot_login_with_invalid_credentials(): void
+    public function test_local_login_redirects_to_sso_portal(): void
     {
         User::create([
             'nrk' => 'ADM001',
-            'email' => 'admin@warjok.com',
             'employee_name' => 'Admin Utama',
             'password' => Hash::make('rahasia123'),
             'is_admin' => true,
         ]);
 
-        $response = $this->post(route('login.post'), [
-            'nrk' => 'ADM001',
-            'password' => 'password_salah',
-        ]);
-
-        $response->assertSessionHasErrors(['nrk']);
+        $this->get(route('login'))->assertRedirect(self::PORTAL_LOGIN);
+        $this->post(route('login.post'), ['nrk' => 'ADM001', 'password' => 'rahasia123'])
+            ->assertRedirect(self::PORTAL_LOGIN);
         $this->assertGuest();
+    }
+
+    /**
+     * Incomplete config shows an error instead of looping on /login.
+     */
+    public function test_incomplete_sso_config_does_not_cause_redirect_loop(): void
+    {
+        config(['services.sso.portal_url' => null]);
+
+        $this->get(route('products.index'))->assertRedirect(route('login'));
+        $this->get(route('login'))->assertStatus(500)->assertSee('Konfigurasi SSO');
     }
 
     /**
@@ -79,7 +70,7 @@ class AuthTest extends TestCase
         $this->actingAs($user);
 
         $response = $this->post(route('logout'));
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(self::PORTAL_LOGIN);
         $this->assertGuest();
 
         // Verify logout activity log
@@ -162,8 +153,8 @@ class AuthTest extends TestCase
      */
     public function test_unauthenticated_guest_is_redirected_to_login(): void
     {
-        $this->get(route('products.index'))->assertRedirect(route('login'));
-        $this->get(route('restock.index'))->assertRedirect(route('login'));
-        $this->get(route('reports.index'))->assertRedirect(route('login'));
+        $this->get(route('products.index'))->assertRedirect(self::PORTAL_LOGIN);
+        $this->get(route('restock.index'))->assertRedirect(self::PORTAL_LOGIN);
+        $this->get(route('reports.index'))->assertRedirect(self::PORTAL_LOGIN);
     }
 }

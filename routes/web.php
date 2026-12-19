@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\Auth\SsoCallbackController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HppController;
 use App\Http\Controllers\OperationalExpenseController;
@@ -17,9 +18,13 @@ use Illuminate\Support\Facades\Route;
 
 // Guest Authentication Routes
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post')->middleware("throttle:10,1");
+    Route::get('/login', [AuthController::class, 'redirectToPortal'])->name('login');
+    Route::post('/login', [AuthController::class, 'redirectToPortal'])->name('login.post')->middleware("throttle:10,1");
 });
+
+// Callback dari Portal SSO (Oremus SSO) — publik, tanpa middleware guest/auth,
+// karena user belum tentu dalam kondisi login saat tiba di sini.
+Route::get('/sso/callback', [SsoCallbackController::class, 'callback'])->name('sso.callback');
 
 // Authenticated Application Routes
 Route::middleware(['auth', 'remember'])->group(function () {
