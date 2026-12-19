@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Portal SSO Oremus Group
+    'sso' => [
+        'portal_url' => env('SSO_PORTAL_URL'),
+        'app_code' => env('SSO_APP_CODE'),
+        'secret' => env('SSO_SECRET'),
+    ],
+
 ];

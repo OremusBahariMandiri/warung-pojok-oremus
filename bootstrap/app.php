@@ -12,6 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // User yang belum login langsung diarahkan ke Portal SSO
+        $middleware->redirectGuestsTo(
+            fn () => \App\Services\SsoService::portalLoginUrl() ?? route('login')
+        );
+
         $middleware->alias([
             'user.access' => \App\Http\Middleware\CheckUserAccess::class,
             'remember' => \App\Http\Middleware\ExtendedRememberSession::class,
